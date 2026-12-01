@@ -7,12 +7,12 @@ goes in the DoraHacks form, not here: this file is public.
 
 Scored config (`PRESET=medium`, `ROWS=50`), run through Otari on this machine. **Both cards pass
 `uv run fight.py check-card`** (referee commit on `main`, hashes match, 100% local, scored config, no
-answer-key flags). The `.json` cards and the per-request logs are in [`cards/`](cards/).
+answer-key flags). Each seed has its `card.md`, the `card.json` that `check-card` reads, and the per-request `log.jsonl` in [`cards/`](cards/).
 
 | Seed | Stock | vendor-desks | Delta | Card |
 |---|---|---|---|---|
-| 12345 (main card, below) | 18.5% | **91.4%** | **+72.9** | [cards/seed-12345](cards/seed-12345/fight-card.md) |
-| 20261120 (the README's reference seed) | 28.4% | **92.0%** | **+63.6** | [cards/seed-20261120](cards/seed-20261120/fight-card.md) |
+| 12345 (main card, below) | 18.5% | **91.4%** | **+72.9** | [cards/seed-12345](cards/seed-12345/card.md) |
+| 20261120 (the README's reference seed) | 28.4% | **92.0%** | **+63.6** | [cards/seed-20261120](cards/seed-20261120/card.md) |
 
 ### Fight card: Otari Fight Night
 
