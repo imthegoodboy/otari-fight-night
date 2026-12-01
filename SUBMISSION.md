@@ -161,6 +161,18 @@ and gave the model one small job per call.
 | `dedupe_*` (8) | map | Mark ids that appear twice; change no value. | Duplicates kept: 0 on every holdout seed. |
 | `rescue` | map | A row whose category is still not one of the eight gets a second lookup and `"drop": true`. | The referee only honours that drop if another copy of the id survives, so a stray copy goes and a real row never does. |
 
+**Does each stage earn its place?** From the official cards (seed 12345 unless noted):
+
+| Stage(s) | Evidence on the card | Effect |
+|---|---|---|
+| `sort` + `bin` | `bin` took 3 rows (seed 12345) and 5 (seed 20261120); junk kept **0**, stock kept **3** and **5**. | Each junk row kept costs 5 broken cells: about 18 points on seed 12345 and 28 on seed 20261120. |
+| `date`, `amount`, `vendor`, `note` | Per-column repair, yours vs stock: date 95 vs 65, vendor 94 vs 29, amount 92 vs 85, note 100 vs 33. Clean cells broken: **3 vs 23**. | The `vote` wrapper keeps specialists from breaking other columns. |
+| `vcheck` + `cat_*` | Category repair **96.4%** vs stock 32.1%. | Plain code does the vendor lookup. |
+| `desks` + `dedupe_*` | **Ablation, same seed:** removing them drops net repair from 91.4% to **82.7% (−8.7)**, and duplicates kept rise from 1 to 5. Card and `compare` output are in [`cards/ablation-no-desks`](cards/ablation-no-desks/compare-vs-main.md). | A duplicated id scores none of its repairs. |
+| `sweep`/`bin_again`, `fix_vendor`, `rescue` | 0 requests on both scored seeds: they only fire when something upstream fails. On held-out seed 202 (dev harness) `bin_again` caught 4 junk rows `bin` lost. | Insurance for the organizers' rerun on an unseen seed; it costs nothing when unused. |
+
+Timing note: request seconds on this laptop are noisy (the GPU thermal-throttles). The same seed-12345 team took 448 s on one run and 110 s on the rerun with identical tokens and scores. The card above is the rerun.
+
 **What I tried that lost** (all measured with the same referee pipeline and grader):
 
 - One big "fix everything" prompt with the vendor table: 71% vs stock 57%. Still copied categories and mixed rows.

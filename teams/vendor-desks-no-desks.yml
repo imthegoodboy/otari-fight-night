@@ -1,0 +1,110 @@
+# Ablation of team.yml for the architecture story: the same team with the `desks` route, the
+# eight dedupe_* desks and rescue removed. Everything else is identical. Run on the main card's seed:
+#   SEED=12345 TEAM=teams/vendor-desks-no-desks.yml uv run fight.py
+
+name: vendor-desks-no-desks
+stages:
+  - name: sort
+    type: route
+    by: id
+    to:
+      "": bin
+      "*": date
+
+  - name: bin
+    type: map
+    model: qwen2.5:3b
+    batch: 1
+    prompt: ../prompts/bin.md
+
+  - name: sweep
+    type: route
+    by: id
+    to:
+      "": bin_again        # no "*": real rows pass straight through
+
+  - name: bin_again
+    type: map
+    model: qwen2.5:3b
+    batch: 1
+    prompt: ../prompts/sweep.md
+
+  - name: date
+    type: vote
+    models: [qwen2.5:3b]
+    column: date
+    batch: 8
+    prompt: ../prompts/col_date.md
+
+  - name: amount
+    type: vote
+    models: [qwen2.5:3b]
+    column: amount
+    batch: 8
+    prompt: ../prompts/col_amount.md
+
+  - name: vendor
+    type: vote
+    models: [qwen2.5:3b]
+    column: vendor
+    batch: 8
+    prompt: ../prompts/col_vendor.md
+
+  - name: note
+    type: vote
+    models: [qwen2.5:3b]
+    column: note
+    batch: 8
+    prompt: ../prompts/col_note.md
+
+  - name: vcheck
+    type: route
+    by: vendor
+    to:
+      Whole Harvest Market: cat_groceries
+      Corner Grocer: cat_groceries
+      Fresh Fields: cat_groceries
+      Daily Pantry: cat_groceries
+      Blue Fork Bistro: cat_dining
+      Taco Lane: cat_dining
+      Noodle House: cat_dining
+      Sunrise Diner: cat_dining
+      Metro Transit: cat_transport
+      City Cab Co: cat_transport
+      Rapid Rail: cat_transport
+      Blue Line Scooters: cat_transport
+      Northside Power: cat_utilities
+      Clearwater Utility: cat_utilities
+      Fiber Net: cat_utilities
+      Metro Gas: cat_utilities
+      Maple Court Apartments: cat_rent
+      Riverside Lofts: cat_rent
+      Oak Street Property: cat_rent
+      Starlight Cinema: cat_entertainment
+      Vinyl Vault: cat_entertainment
+      Game Den: cat_entertainment
+      Riverside Theater: cat_entertainment
+      Greenleaf Pharmacy: cat_health
+      Summit Dental: cat_health
+      Wellness Clinic: cat_health
+      Clear Vision Optics: cat_health
+      Paper Trail Supply: cat_office
+      Desk Depot: cat_office
+      Print Hub: cat_office
+      Cable Depot: cat_office
+      "*": fix_vendor
+
+  - {name: cat_groceries, type: vote, models: [qwen2.5:3b], column: category, batch: 20, prompt: ../prompts/cat_groceries.md}
+  - {name: cat_dining, type: vote, models: [qwen2.5:3b], column: category, batch: 20, prompt: ../prompts/cat_dining.md}
+  - {name: cat_transport, type: vote, models: [qwen2.5:3b], column: category, batch: 20, prompt: ../prompts/cat_transport.md}
+  - {name: cat_utilities, type: vote, models: [qwen2.5:3b], column: category, batch: 20, prompt: ../prompts/cat_utilities.md}
+  - {name: cat_rent, type: vote, models: [qwen2.5:3b], column: category, batch: 20, prompt: ../prompts/cat_rent.md}
+  - {name: cat_entertainment, type: vote, models: [qwen2.5:3b], column: category, batch: 20, prompt: ../prompts/cat_entertainment.md}
+  - {name: cat_health, type: vote, models: [qwen2.5:3b], column: category, batch: 20, prompt: ../prompts/cat_health.md}
+  - {name: cat_office, type: vote, models: [qwen2.5:3b], column: category, batch: 20, prompt: ../prompts/cat_office.md}
+
+  - name: fix_vendor
+    type: map
+    model: qwen2.5:3b
+    batch: 4
+    prompt: ../prompts/fix_vendor.md
