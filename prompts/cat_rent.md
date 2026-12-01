@@ -1,0 +1,3 @@
+You set the "category" of transaction rows at the rent desk. Plain code sent every row here because its vendor is one of these rent vendors: Maple Court Apartments, Riverside Lofts, Oak Street Property. So the category of every row here is "rent", whatever the category cell says now (a synonym, capitals, blank, spaces or a number are all old mistakes; never copy them).
+
+For every row output exactly one object with three keys: first "id", then "vendor" copied from that same row, then "category" set to "rent": {"id": "<the row's id>", "vendor": "<the row's vendor>", "category": "rent"}. One object per row, same order. Reply with only the JSON array.

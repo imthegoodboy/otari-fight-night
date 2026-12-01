@@ -1,35 +1,168 @@
-# Your team. This is the file you edit.
+# vendor-desks: one small model, one job per call, and plain code doing every bit of sorting it can.
 #
-# Rows flow through the stages in order. Four stage types:
-#   map     one model, rows in batches of `batch`, with `prompt` as its instructions.
-#           A model may add keys (like a tag) or mark a row "drop": true.
-#   route   split rows by the value of a column (`by`) and send each group to the stage
-#           named in `to`. "*" catches the rest; without "*", unmatched rows pass through
-#           untouched (cheap: rows tagged ok skip every model). Targets run only on their group.
-#   vote    several `models` answer for one `column`; the majority wins, ties go to the first.
-#   verify  one model re-checks rows against the clean sample; `retry` re-sends rows it flags.
+# Why: the stock team asks one 3B model to fix a whole row at once. Reading its mistakes, it copies
+# category words ("bills") instead of looking up the vendor, it moves values between rows of a
+# batch, and it leaves junk rows out of its answer instead of marking them, so they are kept.
 #
-# Any Ollama model name works (it is pulled if missing). A model written as
-# otari-ai:<vendor>/<model> (for example otari-ai:openai/gpt-oss-120b) goes to otari.ai through the same gateway, costs money, and
-# the fight card marks those rows as not processed locally.
-#
-# Prompts are markdown files; {sample} inside one is replaced by 20 clean reference rows.
-# The referee reads the last JSON array in each reply. Ids are never the model's to change.
+#   sort      route on id. Junk rows (repeated header, TOTAL, dashes, blank) are exactly the rows with
+#             an empty id, so plain code finds every one. A junk row kept costs five broken cells.
+#   bin       one junk row per request; the model echoes it with "drop": true.
+#   sweep     route on id again: a junk row that survived bin gets a second, differently worded drop.
+#   date, amount, vendor, note
+#             one specialist per column. Each is a `vote` stage with a single model, so the referee
+#             takes only that column from the reply: a specialist cannot break any other column.
+#             Each copies an anchor from the same row (the input value as "was", or the already
+#             clean date) before writing its answer, which keeps a small model on the right row.
+#             Vendor and note pick from closed lists, public knowledge from the generator.
+#   vcheck    route on the exact vendor name. Plain code knows the category of each of the 31 real
+#             vendors, so each row goes to its category's cat_* stage and no model has to look the
+#             vendor up. Anything that is not an exact vendor name goes to fix_vendor instead.
+#   cat_*     one vote stage per category: the model writes the one category word it is given.
+#   fix_vendor repairs vendor and category for the rows the vendor specialist missed.
+#   desks     route on the now-clean category. Copies of one transaction share a category, so they
+#             meet at the same desk even when the shuffle put them far apart.
+#   dedupe_*  one batch per category; the model only marks repeated ids and changes no value.
+#   rescue    a row whose category is still not one of the eight (a model copied the old cell) gets
+#             a second lookup, and is marked drop: the referee removes it only if another copy of
+#             that id survives elsewhere, so a stray duplicate goes and a real transaction never does.
 
-name: small-batches
-# The stock team with one change: batches of 5 instead of 10. On the reference machine that
-# alone took the cleaner from 21 lost rows to 0. Start here, then try a second model, a route,
-# a vote on the category column, or your own prompts. See teams/triage-and-route.yml for an
-# architecture that lost, and why.
+name: vendor-desks
 stages:
-  - name: clean
+  - name: sort
+    type: route
+    by: id
+    to:
+      "": bin
+      "*": date
+
+  - name: bin
     type: map
     model: qwen2.5:3b
-    batch: 5
-    prompt: prompts/clean.md
+    batch: 1
+    prompt: prompts/bin.md
 
-  - name: check
-    type: verify
+  - name: sweep
+    type: route
+    by: id
+    to:
+      "": bin_again        # no "*": real rows pass straight through
+
+  - name: bin_again
+    type: map
     model: qwen2.5:3b
-    batch: 5
-    prompt: prompts/check.md
+    batch: 1
+    prompt: prompts/sweep.md
+
+  - name: date
+    type: vote
+    models: [qwen2.5:3b]
+    column: date
+    batch: 8
+    prompt: prompts/col_date.md
+
+  - name: amount
+    type: vote
+    models: [qwen2.5:3b]
+    column: amount
+    batch: 8
+    prompt: prompts/col_amount.md
+
+  - name: vendor
+    type: vote
+    models: [qwen2.5:3b]
+    column: vendor
+    batch: 8
+    prompt: prompts/col_vendor.md
+
+  - name: note
+    type: vote
+    models: [qwen2.5:3b]
+    column: note
+    batch: 8
+    prompt: prompts/col_note.md
+
+  - name: vcheck
+    type: route
+    by: vendor
+    to:
+      Whole Harvest Market: cat_groceries
+      Corner Grocer: cat_groceries
+      Fresh Fields: cat_groceries
+      Daily Pantry: cat_groceries
+      Blue Fork Bistro: cat_dining
+      Taco Lane: cat_dining
+      Noodle House: cat_dining
+      Sunrise Diner: cat_dining
+      Metro Transit: cat_transport
+      City Cab Co: cat_transport
+      Rapid Rail: cat_transport
+      Blue Line Scooters: cat_transport
+      Northside Power: cat_utilities
+      Clearwater Utility: cat_utilities
+      Fiber Net: cat_utilities
+      Metro Gas: cat_utilities
+      Maple Court Apartments: cat_rent
+      Riverside Lofts: cat_rent
+      Oak Street Property: cat_rent
+      Starlight Cinema: cat_entertainment
+      Vinyl Vault: cat_entertainment
+      Game Den: cat_entertainment
+      Riverside Theater: cat_entertainment
+      Greenleaf Pharmacy: cat_health
+      Summit Dental: cat_health
+      Wellness Clinic: cat_health
+      Clear Vision Optics: cat_health
+      Paper Trail Supply: cat_office
+      Desk Depot: cat_office
+      Print Hub: cat_office
+      Cable Depot: cat_office
+      "*": fix_vendor
+
+  - {name: cat_groceries, type: vote, models: [qwen2.5:3b], column: category, batch: 20, prompt: prompts/cat_groceries.md}
+  - {name: cat_dining, type: vote, models: [qwen2.5:3b], column: category, batch: 20, prompt: prompts/cat_dining.md}
+  - {name: cat_transport, type: vote, models: [qwen2.5:3b], column: category, batch: 20, prompt: prompts/cat_transport.md}
+  - {name: cat_utilities, type: vote, models: [qwen2.5:3b], column: category, batch: 20, prompt: prompts/cat_utilities.md}
+  - {name: cat_rent, type: vote, models: [qwen2.5:3b], column: category, batch: 20, prompt: prompts/cat_rent.md}
+  - {name: cat_entertainment, type: vote, models: [qwen2.5:3b], column: category, batch: 20, prompt: prompts/cat_entertainment.md}
+  - {name: cat_health, type: vote, models: [qwen2.5:3b], column: category, batch: 20, prompt: prompts/cat_health.md}
+  - {name: cat_office, type: vote, models: [qwen2.5:3b], column: category, batch: 20, prompt: prompts/cat_office.md}
+
+  - name: fix_vendor
+    type: map
+    model: qwen2.5:3b
+    batch: 4
+    prompt: prompts/fix_vendor.md
+
+  - name: desks
+    type: route
+    by: category
+    to:
+      groceries: dedupe_groceries
+      dining: dedupe_dining
+      transport: dedupe_transport
+      utilities: dedupe_utilities
+      rent: dedupe_rent
+      entertainment: dedupe_entertainment
+      health: dedupe_health
+      office: dedupe_office
+      "*": rescue
+
+  - &desk
+    name: dedupe_groceries
+    type: map
+    model: qwen2.5:3b
+    batch: 20
+    prompt: prompts/dedupe.md
+  - {<<: *desk, name: dedupe_dining}
+  - {<<: *desk, name: dedupe_transport}
+  - {<<: *desk, name: dedupe_utilities}
+  - {<<: *desk, name: dedupe_rent}
+  - {<<: *desk, name: dedupe_entertainment}
+  - {<<: *desk, name: dedupe_health}
+  - {<<: *desk, name: dedupe_office}
+
+  - name: rescue
+    type: map
+    model: qwen2.5:3b
+    batch: 4
+    prompt: prompts/rescue.md

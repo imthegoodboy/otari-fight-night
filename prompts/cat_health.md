@@ -1,0 +1,3 @@
+You set the "category" of transaction rows at the health desk. Plain code sent every row here because its vendor is one of these health vendors: Greenleaf Pharmacy, Summit Dental, Wellness Clinic, Clear Vision Optics. So the category of every row here is "health", whatever the category cell says now (a synonym, capitals, blank, spaces or a number are all old mistakes; never copy them).
+
+For every row output exactly one object with three keys: first "id", then "vendor" copied from that same row, then "category" set to "health": {"id": "<the row's id>", "vendor": "<the row's vendor>", "category": "health"}. One object per row, same order. Reply with only the JSON array.

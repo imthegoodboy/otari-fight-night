@@ -1,0 +1,3 @@
+You set the "category" of transaction rows at the entertainment desk. Plain code sent every row here because its vendor is one of these entertainment vendors: Starlight Cinema, Vinyl Vault, Game Den, Riverside Theater. So the category of every row here is "entertainment", whatever the category cell says now (a synonym, capitals, blank, spaces or a number are all old mistakes; never copy them).
+
+For every row output exactly one object with three keys: first "id", then "vendor" copied from that same row, then "category" set to "entertainment": {"id": "<the row's id>", "vendor": "<the row's vendor>", "category": "entertainment"}. One object per row, same order. Reply with only the JSON array.
