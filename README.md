@@ -1,5 +1,20 @@
 # Otari Fight Night
 
+> ## Fight Night entry: `vendor-desks`
+>
+> **91.4% net repair vs the stock team's 18.5% (+72.9)** on seed 12345, and **92.0% vs 28.4% (+63.6)**
+> on seed 20261120. Same model as stock (`qwen2.5:3b`, 1.93 GB), every request served locally
+> through Otari, both cards pass `check-card`.
+>
+> - **Write-up, fight card, why the job is split this way:** [SUBMISSION.md](SUBMISSION.md)
+> - **The team:** [team.yml](team.yml) and its prompts in [prompts/](prompts/)
+> - **Evidence:** scored cards, per-request logs and a stage ablation in [cards/](cards/)
+> - **Rerun it:** `SEED=12345 make fight` (or `uv run fight.py init-env`, `docker compose up -d`, `SEED=12345 uv run fight.py`)
+>
+> This repo is a clone of [mozilla-ai/otari-fight-night](https://github.com/mozilla-ai/otari-fight-night)
+> with its full history kept, so `check-card` can find the referee commit on `main`. The starter
+> kit's README follows unchanged.
+
 ⭐️ Before you start, please star the Otari repo, it helps: https://github.com/mozilla-ai/otari ⭐️
 
 📝 Register for the jam on DoraHacks: https://dorahacks.io/hackathon/mozilla-jam-sesh-1/detail 📝
