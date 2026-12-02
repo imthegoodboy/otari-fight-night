@@ -152,13 +152,13 @@ and gave the model one small job per call.
 |---|---|---|---|
 | `sort` | route on `id` | Junk rows (repeated header, TOTAL, dashes, blank row) are exactly the rows with an empty id. | Plain code finds every junk row; no model has to judge it. |
 | `bin` | map, batch 1 | Echo the row with `"drop": true`. | Asking for "just `[{"id":"","drop":true}]`" failed on all-blank rows: the model echoed them without the flag. Echo-plus-flag works on all four junk shapes. |
-| `sweep` → `bin_again` | route on `id` + map | Any junk that survived `bin` gets a second, differently worded drop. | On seed 202 `bin` lost a batch of 4 junk rows and `bin_again` caught all 4. |
+| `sweep` → `bin_again` | route on `id` + map | Any junk that survived `bin` gets a second, differently worded drop. | In a dev run on seed 202, back when `bin` took 10 rows per call, `bin` lost 4 junk rows and `bin_again` caught all 4. `bin` now takes one row per call. |
 | `date`, `amount`, `vendor`, `note` | `vote` with **one** model | One specialist per column. | A `vote` stage only takes its own column from the reply, so a specialist *cannot* break another column. Each specialist first copies an anchor from the same row (the input value as `was`, or the already-clean date), which stops a 3B model from writing row 4's answer on row 5. |
 | `vcheck` | route on exact `vendor` | Each of the 31 real vendor names goes to its category's stage; anything else goes to `fix_vendor`. | Vendor → category is public knowledge from the generator, so plain code does the lookup. A model lookup put Starlight Cinema in *dining*. |
-| `cat_*` (8) | `vote` on `category` | The model writes the one category word its stage is given. | Category went from 30-90% (model lookup) to 100% on every holdout seed. |
+| `cat_*` (8) | `vote` on `category` | The model writes the one category word its stage is given. | On the three held-out dev seeds, category repair was 81-95% with a model doing the vendor lookup, and 100% on all three with plain-code routing. |
 | `fix_vendor` | map | Repairs vendor and category for rows the vendor specialist missed. | |
 | `desks` | route on `category` | Both copies of a duplicated transaction share a category, so they meet at the same desk even when the shuffle put them far apart. | A duplicated id left in the output scores none of its repairs; ~14% of all problems sit on duplicated ids. |
-| `dedupe_*` (8) | map | Mark ids that appear twice; change no value. | Duplicates kept: 0 on every holdout seed. |
+| `dedupe_*` (8) | map | Mark ids that appear twice; change no value. | Duplicates kept: 1 on each scored card (5 without the desks, see the ablation below), 0 on the three held-out dev seeds. |
 | `rescue` | map | A row whose category is still not one of the eight gets a second lookup and `"drop": true`. | The referee only honours that drop if another copy of the id survives, so a stray copy goes and a real row never does. |
 
 **Does each stage earn its place?** From the official cards (seed 12345 unless noted):
